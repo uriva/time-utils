@@ -238,13 +238,7 @@ export const dayStart = (tz: Tz, timestamp: number): number =>
 export const endOfYear = (tz: Tz, timestamp: number): number =>
   letIn(
     temporalDate(tz, timestamp),
-    (current) =>
-      Temporal.ZonedDateTime.from({
-        timeZone: tzToString(tz),
-        year: current.year + 1,
-        month: 1,
-        day: 1,
-      }).epochMilliseconds,
+    (current) => humanTimeToTimestamp(tz, current.year + 1, 1, 1, 0, 0),
   );
 
 export const datesInRange = (
