@@ -230,7 +230,7 @@ const monthNames = {
 export const nowTimestamp: () => number = () => new Date().getTime();
 
 export const endOfDay = (tz: Tz, timestamp: number): number =>
-  temporalDate(tz, timestamp + 24 * hourInMs).startOfDay().epochMilliseconds;
+  dayStart(tz, timestamp + 24 * hourInMs);
 
 export const dayStart = (tz: Tz, timestamp: number): number =>
   temporalDate(tz, timestamp).startOfDay().epochMilliseconds;
@@ -413,8 +413,7 @@ export const parseTimeWithoutYear: (
   )([0, 1, -1]);
 
 const jsDateToStartOfDayInMs = (date: Date): number =>
-  temporalDate(contextTimezone(), date.getTime()).startOfDay()
-    .epochMilliseconds;
+  dayStart(contextTimezone(), date.getTime());
 
 export const israeliHoliday = (name: string, days: number): (
   tz: Tz,
