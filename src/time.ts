@@ -316,9 +316,7 @@ export const injectTimestamp: (
 
 const nightStart = 21 * hourInMs;
 
-const nightEnd = 5 * hourInMs;
-
-const nightDuration = nightEnd + hourInMs * 24 - nightStart;
+const nightDuration = 5 * hourInMs + hourInMs * 24 - nightStart;
 
 export const msFromNightStart: (tz: Tz, now: number) => number = pipe(
   temporalDate,
