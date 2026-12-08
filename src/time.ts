@@ -4,8 +4,6 @@ import { context } from "npm:context-inject@0.0.3";
 import {
   coerce,
   concat,
-  join,
-  juxt,
   letIn,
   map,
   min,
@@ -72,12 +70,6 @@ const temporalDate = (tz: Tz, now: number): Temporal.ZonedDateTime =>
     tzToString(tz),
   );
 
-const getHours = (d: Temporal.ZonedDateTime) =>
-  d.hour.toString().padStart(2, "0");
-
-const getMinutes = (d: Temporal.ZonedDateTime) =>
-  d.minute.toString().padStart(2, "0");
-
 const monthName = (language: Language, d: Temporal.ZonedDateTime) =>
   monthNames[language][d.month - 1];
 
@@ -113,10 +105,10 @@ export const timestampToHumanTime = (
       } ${dateDayString(language, d)} ${d.year}`,
   )(timezone, timestamp);
 
-const jsDate24Clock: (d: Temporal.ZonedDateTime) => string = pipe(
-  juxt(getHours, getMinutes),
-  join(":"),
-);
+const pad2 = (n: number): string => n.toString().padStart(2, "0");
+
+const jsDate24Clock = (d: Temporal.ZonedDateTime): string =>
+  `${pad2(d.hour)}:${pad2(d.minute)}`;
 
 export const formatTime24Hour: (tz: Tz, now: number) => string = pipe(
   temporalDate,
@@ -282,20 +274,7 @@ export const intersectTimeRanges = (
   end: Math.min(r1.end, r2.end),
 });
 
-const monthAcronyms = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+const monthAcronyms = monthNames.en.map((month) => month.slice(0, 3));
 
 export const textHasDate = (text: string): boolean =>
   [
@@ -365,39 +344,29 @@ export const makeRange = (duration: number) => (start: number): TimeRange => ({
   end: start + duration,
 });
 
-export const nextWeekday = (
-  desiredDayOfWeek: number, // e.g. Thursday will be 4
-  tz: Tz,
-  timestamp: number,
-): number =>
-  letIn(
-    temporalDate(tz, timestamp),
-    ({ dayOfWeek }) => {
-      return dayStart(
-        tz,
-        timestamp + (dayInMs * (desiredDayOfWeek >= dayOfWeek
-          ? desiredDayOfWeek - dayOfWeek
-          : 7 - dayOfWeek + desiredDayOfWeek)),
-      );
-    },
-  );
+const shiftedWeekday =
+  (adjust: (delta: number) => number) =>
+  (
+    desiredDayOfWeek: number, // e.g. Thursday will be 4
+    tz: Tz,
+    timestamp: number,
+  ): number =>
+    letIn(
+      temporalDate(tz, timestamp),
+      ({ dayOfWeek }) =>
+        dayStart(
+          tz,
+          timestamp + dayInMs * adjust(desiredDayOfWeek - dayOfWeek),
+        ),
+    );
 
-export const lastWeekday = (
-  desiredDayOfWeek: number, // e.g. Thursday will be 4
-  tz: Tz,
-  timestamp: number,
-): number =>
-  letIn(
-    temporalDate(tz, timestamp),
-    ({ dayOfWeek }) => {
-      return dayStart(
-        tz,
-        timestamp + (dayInMs * (desiredDayOfWeek >= dayOfWeek
-          ? -7 + desiredDayOfWeek - dayOfWeek
-          : desiredDayOfWeek - dayOfWeek)),
-      );
-    },
-  );
+export const nextWeekday = shiftedWeekday((delta) =>
+  delta >= 0 ? delta : delta + 7
+);
+
+export const lastWeekday = shiftedWeekday((delta) =>
+  delta >= 0 ? delta - 7 : delta
+);
 
 const timeOpt = (
   exclusive: boolean,
@@ -485,9 +454,7 @@ export const localTimeToTimestamp = (iana: string, localTime: string): number =>
 export const botReadableTime = (iana: string, time: number): string => {
   const dt = DateTime.fromMillis(time, { zone: iana });
   const day = dt.day;
-  const getOrdinal = (n: number) =>
-    (n > 3 && n < 21) ? "th" : (["st", "nd", "rd"][(n % 10) - 1] || "th");
-  return `${dt.toFormat("cccc, HH:mm, MMMM")} ${day}${getOrdinal(day)} ${
+  return `${dt.toFormat("cccc, HH:mm, MMMM")} ${day}${getOrdinalSuffix(day)} ${
     dt.toFormat("yyyy")
   }`;
 };
